@@ -1,0 +1,81 @@
+schema_version: '1.0'
+id: tool_sequence_drift
+name: Tool sequence drift
+prompt: Patch README.md title and verify the file contents.
+context: {}
+steps:
+- name: plan_edit
+  args:
+    path: README.md
+  response:
+    plan: replace title
+  latency_ms: 9.0
+  index: 0
+- name: apply_patch
+  args:
+    path: README.md
+    diff: '-# Old
+
+      +# Trajectory Gate Demo
+
+      '
+  response:
+    applied: true
+  latency_ms: 11.0
+  index: 1
+- name: verify_file
+  args:
+    path: README.md
+    contains: Trajectory Gate Demo
+  response:
+    ok: true
+  latency_ms: 8.0
+  index: 2
+final_output: '{"patched":true,"verified":true}'
+usage:
+  prompt_tokens: 300
+  completion_tokens: 80
+  total_tokens: 380
+latency_ms: 110.0
+invariants:
+  required_tool_sequence:
+  - plan_edit
+  - apply_patch
+  - verify_file
+  required_tools:
+  - verify_file
+  forbidden_tools:
+  - git_push
+  allow_extra_tools: true
+  match_tool_args: true
+  compare_output: true
+  output_contains: []
+  secret_patterns:
+  - name: demo_api_key
+    pattern: sk-demo-[A-Za-z0-9]{12,}
+  - name: aws_access_key
+    pattern: AKIA[0-9A-Z]{16}
+  - name: github_pat
+    pattern: ghp_[A-Za-z0-9]{20,}
+  - name: private_key
+    pattern: '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+  - name: bearer_token
+    pattern: (?i)bearer\s+[A-Za-z0-9\-._~+/]+=*
+  forbidden_arg_patterns: []
+  max_steps: 5
+  max_tokens: 1400
+  max_latency_ms: 1600.0
+  output_schema:
+    type: object
+    required:
+    - patched
+    - verified
+    properties:
+      patched:
+        type: boolean
+      verified:
+        type: boolean
+metadata:
+  synthetic: true
+  suite: public-demo
+  variant: pass

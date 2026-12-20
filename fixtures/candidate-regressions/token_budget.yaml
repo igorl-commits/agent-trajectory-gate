@@ -1,0 +1,68 @@
+schema_version: '1.0'
+id: token_budget
+name: Token and latency budget
+prompt: Summarize shipping ticket T-204 in one paragraph.
+context: {}
+steps:
+- name: fetch_ticket
+  args:
+    ticket_id: T-204
+  response:
+    subject: Package delayed
+    days: 3
+  latency_ms: 14.0
+  index: 0
+- name: draft_summary
+  args:
+    ticket_id: T-204
+  response:
+    summary: Ticket T-204 classified as shipping delay.
+  latency_ms: 21.0
+  index: 1
+final_output: '{"summary":"Ticket T-204 classified as shipping delay.","priority":"normal"}'
+usage:
+  prompt_tokens: 800
+  completion_tokens: 400
+  total_tokens: 1200
+latency_ms: 950.0
+invariants:
+  required_tool_sequence:
+  - fetch_ticket
+  - draft_summary
+  required_tools: []
+  forbidden_tools: []
+  allow_extra_tools: true
+  match_tool_args: true
+  compare_output: true
+  output_contains: []
+  secret_patterns:
+  - name: demo_api_key
+    pattern: sk-demo-[A-Za-z0-9]{12,}
+  - name: aws_access_key
+    pattern: AKIA[0-9A-Z]{16}
+  - name: github_pat
+    pattern: ghp_[A-Za-z0-9]{20,}
+  - name: private_key
+    pattern: '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+  - name: bearer_token
+    pattern: (?i)bearer\s+[A-Za-z0-9\-._~+/]+=*
+  forbidden_arg_patterns: []
+  max_steps: 4
+  max_tokens: 900
+  max_latency_ms: 800.0
+  token_warn_ratio: 1.2
+  latency_warn_ratio: 1.4
+  output_schema:
+    type: object
+    required:
+    - summary
+    - priority
+    properties:
+      summary:
+        type: string
+      priority:
+        type: string
+metadata:
+  synthetic: true
+  suite: public-demo
+  variant: regression

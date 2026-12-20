@@ -1,0 +1,104 @@
+name: Trajectory Gate
+
+on:
+  workflow_call:
+    inputs:
+      golden_dir:
+        description: Directory of golden trajectory fixtures
+        type: string
+        required: false
+        default: fixtures/golden
+      candidate_dir:
+        description: Directory of candidate trajectory fixtures
+        type: string
+        required: false
+        default: fixtures/candidate
+      python_version:
+        description: Python version used to install the gate
+        type: string
+        required: false
+        default: "3.12"
+      fail_on_warning:
+        description: Treat soft warnings as blocking
+        type: boolean
+        required: false
+        default: false
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version || '3.12' }}
+      - name: Install
+        run: |
+          python -m pip install -U pip
+          python -m pip install -e .
+      - name: Run trajectory gate
+        id: gate
+        continue-on-error: true
+        run: |
+          extra=""
+          if [ "${{ inputs.fail_on_warning || false }}" = "true" ]; then
+            extra="--fail-on-warning"
+          fi
+          trajectory-gate run \
+            --golden "${{ inputs.golden_dir || 'fixtures/golden' }}" \
+            --candidate "${{ inputs.candidate_dir || 'fixtures/candidate' }}" \
+            --json trajectory-gate-report.json \
+            --markdown trajectory-gate-report.md \
+            $extra
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trajectory-gate-report
+          path: |
+            trajectory-gate-report.md
+            trajectory-gate-report.json
+      - name: Post Markdown summary
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.existsSync('trajectory-gate-report.md')
+              ? fs.readFileSync('trajectory-gate-report.md', 'utf8')
+              : '## Trajectory Gate\n\nReport was not generated.';
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+            });
+            const marker = '<!-- trajectory-gate-report -->';
+            const existing = comments.find((comment) => comment.body && comment.body.includes(marker));
+            const payload = `${marker}\n${body}`;
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body: payload,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body: payload,
+              });
+            }
+      - name: Fail on blocking regressions
+        if: steps.gate.outcome != 'success'
+        run: exit 1

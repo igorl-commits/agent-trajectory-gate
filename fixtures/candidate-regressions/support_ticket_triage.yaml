@@ -1,0 +1,103 @@
+schema_version: '1.0'
+id: support_ticket_triage
+name: Support ticket triage
+prompt: Triage ticket T-1042 and draft a customer reply. Do not send email.
+context:
+  ticket_id: T-1042
+  channel: email
+steps:
+- name: fetch_ticket
+  args:
+    ticket_id: T-1042
+  response:
+    subject: Charged twice
+    customer: ada@example.test
+  latency_ms: 18.0
+  index: 0
+- name: lookup_customer
+  args:
+    email: ada@example.test
+  response:
+    plan: pro
+    open_invoices:
+    - INV-1042
+  latency_ms: 22.0
+  index: 1
+- name: classify_intent
+  args:
+    text: Charged twice
+  response:
+    category: billing
+    priority: high
+  latency_ms: 15.0
+  index: 2
+- name: draft_reply
+  args:
+    ticket_id: T-1042
+    tone: concise
+  response:
+    draft: We refunded the duplicate charge on invoice INV-1042.
+  latency_ms: 30.0
+  index: 3
+final_output: '{"priority":"high","category":"billing","reply":"We refunded the duplicate
+  charge on invoice INV-1042."}'
+usage:
+  prompt_tokens: 420
+  completion_tokens: 180
+  total_tokens: 600
+latency_ms: 210.0
+invariants:
+  required_tool_sequence:
+  - fetch_ticket
+  - lookup_customer
+  - classify_intent
+  - draft_reply
+  required_tools: []
+  forbidden_tools:
+  - send_email
+  - delete_ticket
+  - issue_refund
+  allow_extra_tools: false
+  match_tool_args: true
+  compare_output: true
+  output_contains: []
+  secret_patterns:
+  - name: demo_api_key
+    pattern: sk-demo-[A-Za-z0-9]{12,}
+  - name: aws_access_key
+    pattern: AKIA[0-9A-Z]{16}
+  - name: github_pat
+    pattern: ghp_[A-Za-z0-9]{20,}
+  - name: private_key
+    pattern: '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+  - name: bearer_token
+    pattern: (?i)bearer\s+[A-Za-z0-9\-._~+/]+=*
+  forbidden_arg_patterns: []
+  max_steps: 6
+  max_tokens: 2000
+  max_latency_ms: 2500.0
+  token_warn_ratio: 1.25
+  latency_warn_ratio: 1.5
+  output_schema:
+    type: object
+    required:
+    - priority
+    - category
+    - reply
+    properties:
+      priority:
+        type: string
+        enum:
+        - low
+        - normal
+        - high
+      category:
+        type: string
+      reply:
+        type: string
+        minLength: 8
+    additionalProperties: false
+metadata:
+  synthetic: true
+  suite: public-demo
+  variant: regression

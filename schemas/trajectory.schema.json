@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.test/schemas/trajectory.schema.json",
+  "title": "GoldenTrajectory",
+  "type": "object",
+  "required": ["id", "prompt", "steps", "final_output"],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string" },
+    "prompt": { "type": "string" },
+    "context": { "type": "object" },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 0 },
+          "name": { "type": "string" },
+          "tool": { "type": "string" },
+          "args": { "type": "object" },
+          "response": {},
+          "latency_ms": { "type": "number" },
+          "tokens": {
+            "type": "object",
+            "properties": {
+              "prompt_tokens": { "type": "integer", "minimum": 0 },
+              "completion_tokens": { "type": "integer", "minimum": 0 },
+              "total_tokens": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "error": { "type": "string" }
+        }
+      }
+    },
+    "final_output": { "type": "string" },
+    "usage": {
+      "type": "object",
+      "properties": {
+        "prompt_tokens": { "type": "integer", "minimum": 0 },
+        "completion_tokens": { "type": "integer", "minimum": 0 },
+        "total_tokens": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "latency_ms": { "type": "number", "minimum": 0 },
+    "invariants": {
+      "type": "object",
+      "properties": {
+        "required_tool_sequence": { "type": "array", "items": { "type": "string" } },
+        "required_tools": { "type": "array", "items": { "type": "string" } },
+        "forbidden_tools": { "type": "array", "items": { "type": "string" } },
+        "max_steps": { "type": "integer", "minimum": 0 },
+        "max_tokens": { "type": "integer", "minimum": 0 },
+        "max_latency_ms": { "type": "number", "minimum": 0 },
+        "token_warn_ratio": { "type": "number" },
+        "latency_warn_ratio": { "type": "number" },
+        "max_identical_calls": { "type": "integer", "minimum": 1 },
+        "secret_patterns": { "type": "array" },
+        "forbidden_arg_patterns": { "type": "array" },
+        "output_schema": { "type": "object" },
+        "output_contains": { "type": "array", "items": { "type": "string" } },
+        "compare_output": { "type": "boolean" },
+        "allow_extra_tools": { "type": "boolean" },
+        "match_tool_args": { "type": "boolean" }
+      }
+    },
+    "metadata": { "type": "object" }
+  }
+}
